@@ -455,6 +455,8 @@ li.has-tree-toggle { position: relative; }
   transition: box-shadow .2s ease, border-color .2s ease;
 }
 .tree-toggle:hover { border-color: var(--indigo); box-shadow: 0 0 16px -2px var(--glow); }
+.training-card li.has-tree-toggle > a { padding-right: 46px; }
+.training-card li.has-tree-toggle > .tree-toggle { top: 5px; right: 4px; }
 .masterclass-card > .subfolder-list > li > .nested-folder-list > li > .tree-toggle { top: 16px; }
 .toggle-chevron {
   display: block;

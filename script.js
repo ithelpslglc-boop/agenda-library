@@ -124,6 +124,41 @@ function setupMasterclassOrderAndToggles() {
   }
 }
 
+function setupTrainingProgramToggles() {
+  const root = document.querySelector("#training-title")
+    ?.closest(".resource-card")
+    ?.querySelector(":scope > .subfolder-list");
+  if (!root) return;
+
+  let counter = 0;
+  for (const item of root.querySelectorAll("li")) {
+    const childList = [...item.children].find((child) => child.tagName === "UL");
+    const link = [...item.children].find((child) => child.tagName === "A");
+    if (!childList || !link || link.textContent.trim().toLowerCase() !== "modules" || item.querySelector(":scope > .tree-toggle")) continue;
+
+    const toggle = document.createElement("button");
+    const id = `training-tree-${++counter}`;
+    childList.id = id;
+    toggle.type = "button";
+    toggle.className = "tree-toggle";
+    toggle.setAttribute("aria-label", `Collapse ${link.textContent.trim()}`);
+    toggle.setAttribute("aria-controls", id);
+    toggle.setAttribute("aria-expanded", "true");
+    toggle.setAttribute("data-expanded", "true");
+    toggle.innerHTML = '<span class="toggle-chevron" aria-hidden="true"></span>';
+    toggle.addEventListener("click", () => {
+      const expanded = toggle.getAttribute("aria-expanded") === "true";
+      toggle.setAttribute("aria-expanded", String(!expanded));
+      toggle.setAttribute("data-expanded", String(!expanded));
+      toggle.setAttribute("aria-label", `${expanded ? "Expand" : "Collapse"} ${link.textContent.trim()}`);
+      childList.hidden = expanded;
+    });
+
+    item.classList.add("has-tree-toggle");
+    item.append(toggle);
+  }
+}
+
 function showTree(list) {
   list.hidden = false;
   for (const item of list.children) {
@@ -208,6 +243,7 @@ function applySearch() {
 }
 
 setupMasterclassOrderAndToggles();
+setupTrainingProgramToggles();
 const layoutButtons = [...document.querySelectorAll("[data-page-layout]")];
 const resourceGrid = document.querySelector(".resource-grid");
 function setPageLayout(layout) {
