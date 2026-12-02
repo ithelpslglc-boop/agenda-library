@@ -133,13 +133,10 @@ function groupTrainingProgramsByYear(preview) {
   const ungrouped = [];
   for (const item of [...root.children]) {
     const link = item.querySelector(":scope > a");
-    const year = link?.dataset.year || labelOf(link).match(/\b(?:19|20)\d{2}\b/)?.[0];
-    const month = link?.dataset.month || "";
-    if (!year || !month) { ungrouped.push(item); continue; }
-    if (!grouped.has(year)) grouped.set(year, new Map());
-    const yearMonths = grouped.get(year);
-    if (!yearMonths.has(month)) yearMonths.set(month, []);
-    yearMonths.get(month).push(item);
+    const year = labelOf(link).match(/\b(?:19|20)\d{2}\b/)?.[0];
+    if (!year) { ungrouped.push(item); continue; }
+    if (!grouped.has(year)) grouped.set(year, []);
+    grouped.get(year).push(item);
   }
   if (!grouped.size) return;
 
@@ -236,10 +233,13 @@ function groupSponsorshipPackagesByYear(preview) {
   const ungrouped = [];
   for (const item of [...root.children]) {
     const link = item.querySelector(":scope > a");
-    const year = labelOf(link).match(/\b(?:19|20)\d{2}\b/)?.[0];
-    if (!year) { ungrouped.push(item); continue; }
-    if (!grouped.has(year)) grouped.set(year, []);
-    grouped.get(year).push(item);
+    const year = link?.dataset.year || labelOf(link).match(/\b(?:19|20)\d{2}\b/)?.[0];
+    const month = link?.dataset.month || "";
+    if (!year || !MONTH_NAMES.includes(month)) { ungrouped.push(item); continue; }
+    if (!grouped.has(year)) grouped.set(year, new Map());
+    const yearMonths = grouped.get(year);
+    if (!yearMonths.has(month)) yearMonths.set(month, []);
+    yearMonths.get(month).push(item);
   }
   if (!grouped.size) return;
   root.replaceChildren();
