@@ -287,9 +287,97 @@ function setupConferenceTree() {
   root.dataset.conferenceTreeReady = "true";
 }
 
+function setupSponsorshipYearGroups() {
+  const root = document.querySelector("#sponsorship-title")
+    ?.closest(".resource-card")
+    ?.querySelector(":scope > .subfolder-list");
+  if (!root || root.dataset.sponsorshipYearsReady === "true") return;
+
+  const grouped = new Map();
+  const ungrouped = [];
+  for (const item of [...root.children]) {
+    const link = [...item.children].find((child) => child.tagName === "A");
+    const year = link?.dataset.year || link?.textContent.match(/\b(?:19|20)\d{2}\b/)?.[0];
+    const month = link?.dataset.month || "";
+    if (!year || !month) { ungrouped.push(item); continue; }
+    if (!grouped.has(year)) grouped.set(year, new Map());
+    const yearMonths = grouped.get(year);
+    if (!yearMonths.has(month)) yearMonths.set(month, []);
+    yearMonths.get(month).push(item);
+  }
+  if (!grouped.size) return;
+
+  root.replaceChildren();
+  for (const year of [...grouped.keys()].sort((a, b) => Number(b) - Number(a))) {
+    const yearItem = document.createElement("li");
+    yearItem.className = "conference-year-item sponsorship-year-item has-tree-toggle";
+    yearItem.style.setProperty("--conference-year-accent", year === "2027" ? "#287453" : year === "2026" ? "#356bd2" : "#6557a6");
+
+    const heading = document.createElement("span");
+    heading.className = "sponsorship-year-heading";
+    heading.textContent = year;
+
+    const monthList = document.createElement("ul");
+    monthList.className = "nested-folder-list sponsorship-month-list";
+    monthList.id = `sponsorship-year-${year}`;
+    const months = [...grouped.get(year).keys()].sort((a, b) => monthOrder.indexOf(b.toLowerCase()) - monthOrder.indexOf(a.toLowerCase()));
+    months.forEach((month, monthIndex) => {
+      const monthItem = document.createElement("li");
+      monthItem.className = "conference-month-item sponsorship-month-item has-tree-toggle";
+      monthItem.style.setProperty("--conference-month-accent", monthColors[Math.max(0, monthOrder.indexOf(month.toLowerCase()))]);
+      const monthHeading = document.createElement("span");
+      monthHeading.className = "conference-month-heading";
+      monthHeading.textContent = month;
+      const events = document.createElement("ul");
+      events.className = "nested-folder-list conference-event-list sponsorship-event-list";
+      events.id = `sponsorship-${year}-month-${monthIndex + 1}`;
+      grouped.get(year).get(month).forEach((event) => events.append(event));
+      const monthToggle = document.createElement("button");
+      monthToggle.type = "button";
+      monthToggle.className = "tree-toggle";
+      monthToggle.setAttribute("aria-label", `Collapse ${month}`);
+      monthToggle.setAttribute("aria-controls", events.id);
+      monthToggle.setAttribute("aria-expanded", "true");
+      monthToggle.setAttribute("data-expanded", "true");
+      monthToggle.innerHTML = '<span class="toggle-chevron" aria-hidden="true"></span>';
+      monthToggle.addEventListener("click", () => {
+        const expanded = monthToggle.getAttribute("aria-expanded") === "true";
+        monthToggle.setAttribute("aria-expanded", String(!expanded));
+        monthToggle.setAttribute("data-expanded", String(!expanded));
+        monthToggle.setAttribute("aria-label", `${expanded ? "Expand" : "Collapse"} ${month}`);
+        events.hidden = expanded;
+      });
+      monthItem.append(monthHeading, events, monthToggle);
+      monthList.append(monthItem);
+    });
+
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "tree-toggle";
+    toggle.setAttribute("aria-label", `Collapse ${year}`);
+    toggle.setAttribute("aria-controls", monthList.id);
+    toggle.setAttribute("aria-expanded", "true");
+    toggle.setAttribute("data-expanded", "true");
+    toggle.innerHTML = '<span class="toggle-chevron" aria-hidden="true"></span>';
+    toggle.addEventListener("click", () => {
+      const expanded = toggle.getAttribute("aria-expanded") === "true";
+      toggle.setAttribute("aria-expanded", String(!expanded));
+      toggle.setAttribute("data-expanded", String(!expanded));
+      toggle.setAttribute("aria-label", `${expanded ? "Expand" : "Collapse"} ${year}`);
+      monthList.hidden = expanded;
+    });
+
+    yearItem.append(heading, monthList, toggle);
+    root.append(yearItem);
+  }
+  ungrouped.forEach((item) => root.append(item));
+  root.dataset.sponsorshipYearsReady = "true";
+}
+
 function treeItemLabel(item) {
   return [...item.children].find((child) => child.tagName === "A")?.textContent.trim()
     || [...item.children].find((child) => child.classList.contains("training-year-heading"))?.textContent.trim()
+    || [...item.children].find((child) => child.classList.contains("sponsorship-year-heading"))?.textContent.trim()
     || [...item.children].find((child) => child.classList.contains("conference-month-heading"))?.textContent.trim()
     || "section";
 }
@@ -325,6 +413,7 @@ function filterTree(list, query) {
     const childList = [...item.children].find((child) => child.tagName === "UL");
     const itemLabel = link?.textContent
       || [...item.children].find((child) => child.classList.contains("training-year-heading"))?.textContent
+      || [...item.children].find((child) => child.classList.contains("sponsorship-year-heading"))?.textContent
       || [...item.children].find((child) => child.classList.contains("conference-month-heading"))?.textContent
       || "";
     const directMatch = itemLabel.toLocaleLowerCase().includes(query);
@@ -384,6 +473,7 @@ function applySearch() {
 setupMasterclassOrderAndToggles();
 setupTrainingYearGroups();
 setupConferenceTree();
+setupSponsorshipYearGroups();
 setupTrainingProgramToggles();
 const layoutButtons = [...document.querySelectorAll("[data-page-layout]")];
 const resourceGrid = document.querySelector(".resource-grid");

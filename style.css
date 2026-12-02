@@ -547,10 +547,10 @@ li.has-tree-toggle { position: relative; }
 .layout-switch button[aria-pressed="true"] { border-color:rgba(91,108,255,.18); background:rgba(91,108,255,.12); color:var(--indigo); }
 .layout-switch svg { width:20px; height:16px; fill:currentColor; }
 
-.resource-grid.layout-two { grid-template-columns:minmax(190px,15fr) minmax(0,85fr); grid-template-areas:"support masterclasses"; gap:20px; }
+.resource-grid.layout-two { grid-template-columns:minmax(0,30fr) minmax(0,70fr); grid-template-areas:"support masterclasses"; gap:20px; }
 .resource-grid.layout-two>.masterclass-column { grid-area:masterclasses; min-width:0; }
 .resource-grid.layout-two>.support-column { grid-area:support; display:flex; flex-direction:column; gap:14px; min-width:0; }
-.resource-grid.layout-three { grid-template-columns:minmax(0,.4fr) minmax(0,.4fr) minmax(0,1.2fr); grid-template-areas:"support support masterclasses"; gap:16px; align-items:start; }
+.resource-grid.layout-three { grid-template-columns:minmax(0,22.5fr) minmax(0,22.5fr) minmax(0,55fr); grid-template-areas:"support support masterclasses"; gap:16px; align-items:start; }
 .resource-grid.layout-three>.masterclass-column { grid-area:masterclasses; min-width:0; }
 .resource-grid.layout-three>.support-column { grid-area:support; display:block; min-width:0; column-count:2; column-gap:14px; column-fill:balance; }
 .resource-grid.layout-three>.support-column>.resource-card { display:inline-block; width:100%; margin:0 0 14px; vertical-align:top; break-inside:avoid; }
@@ -575,8 +575,8 @@ li.has-tree-toggle { position: relative; }
 .resource-grid.search-active .masterclass-event-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); }
 
 @media(max-width:1100px) and (min-width:901px) {
-  .resource-grid.layout-two { grid-template-columns:minmax(190px,15fr) minmax(0,85fr); }
-  .resource-grid.layout-three { grid-template-columns:minmax(0,.4fr) minmax(0,.4fr) minmax(0,1.2fr); }
+  .resource-grid.layout-two { grid-template-columns:minmax(0,30fr) minmax(0,70fr); }
+  .resource-grid.layout-three { grid-template-columns:minmax(0,22.5fr) minmax(0,22.5fr) minmax(0,55fr); }
 }
 @media(max-width:900px) {
   .resource-grid.layout-two,.resource-grid.layout-three { grid-template-columns:minmax(0,1fr); grid-template-areas:"support" "masterclasses"; gap:16px; }
@@ -1058,6 +1058,13 @@ body::before {
 .masterclass-card>.subfolder-list>li>a,
 .conference-year-item>a,
 .training-year-heading { display:flex; width:100%; min-height:32px; align-items:center; margin:0; padding:0 40px 9px 0; font-size:26px; font-weight:750; line-height:1.25; letter-spacing:normal; }
+.sponsorship-year-heading { display:flex; width:100%; min-height:32px; align-items:center; margin:0; padding:0 40px 9px 0; border-bottom:1px solid color-mix(in srgb,var(--conference-year-accent,#356bd2) 24%,white); color:var(--conference-year-accent,#356bd2); font-size:26px; font-weight:750; line-height:1.25; }
+.sponsorship-year-item>.tree-toggle { top:19px; right:10px; }
+.sponsorship-year-item>.sponsorship-event-list { display:flex; flex-direction:column; gap:9px; margin:8px 0 0; padding:0; border:0; }
+.sponsorship-year-item>.sponsorship-event-list>li { width:100%; }
+.resource-card:has(#sponsorship-title)>.subfolder-list { display:flex; flex-direction:column; gap:18px; margin-top:18px; }
+.resource-card:has(#sponsorship-title)>.subfolder-list>li:not(.sponsorship-year-item) { padding:10px 12px; border:1px solid color-mix(in srgb,var(--module-accent,#d65368) 22%,white); border-radius:8px; background:linear-gradient(135deg,color-mix(in srgb,var(--module-accent,#d65368) 5%,white),rgba(255,255,255,.9)); }
+.resource-card:has(#sponsorship-title)>.subfolder-list>li:not(.sponsorship-year-item)>a { margin:0; padding:4px 2px; color:var(--text); font-size:15px; font-weight:600; }
 
 /* Unify Training Programs with the shared frosted card theme. */
 .training-year-programs > li { border:1px solid color-mix(in srgb,var(--training-program-accent,#4566dc) 26%,white); border-left:4px solid color-mix(in srgb,var(--training-program-accent,#4566dc) 82%,white); background:linear-gradient(135deg,color-mix(in srgb,var(--training-program-accent,#4566dc) 7%,white),rgba(255,255,255,.82)); box-shadow:0 6px 18px -14px color-mix(in srgb,var(--training-program-accent,#4566dc) 42%,transparent),inset 0 1px rgba(255,255,255,.88); backdrop-filter:blur(12px) saturate(135%); -webkit-backdrop-filter:blur(12px) saturate(135%); }
