@@ -159,6 +159,141 @@ function setupTrainingProgramToggles() {
   }
 }
 
+function setupTrainingYearGroups() {
+  const root = document.querySelector("#training-title")
+    ?.closest(".resource-card")
+    ?.querySelector(":scope > .subfolder-list");
+  if (!root || root.dataset.yearGroupsReady === "true") return;
+
+  const grouped = new Map();
+  const ungrouped = [];
+
+  for (const item of [...root.children]) {
+    const link = [...item.children].find((child) => child.tagName === "A");
+    const year = link?.textContent.match(/\b(?:19|20)\d{2}\b/)?.[0];
+    if (!year) {
+      ungrouped.push(item);
+      continue;
+    }
+    if (!grouped.has(year)) grouped.set(year, []);
+    grouped.get(year).push(item);
+  }
+
+  if (!grouped.size) return;
+
+  root.replaceChildren();
+  const years = [...grouped.keys()].sort((a, b) => Number(b) - Number(a));
+
+  for (const year of years) {
+    const yearItem = document.createElement("li");
+    yearItem.className = "training-year-group";
+    yearItem.style.setProperty(
+      "--training-year-accent",
+      year === "2027" ? "#287453" : year === "2026" ? "#356bd2" : "#6557a6"
+    );
+
+    const heading = document.createElement("span");
+    heading.className = "training-year-heading";
+    heading.textContent = year;
+
+    const programList = document.createElement("ul");
+    programList.className = "nested-folder-list training-year-programs";
+    const id = `training-year-${year}`;
+    programList.id = id;
+    grouped.get(year).forEach((program) => programList.append(program));
+
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "tree-toggle";
+    toggle.setAttribute("aria-label", `Collapse ${year}`);
+    toggle.setAttribute("aria-controls", id);
+    toggle.setAttribute("aria-expanded", "true");
+    toggle.setAttribute("data-expanded", "true");
+    toggle.innerHTML = '<span class="toggle-chevron" aria-hidden="true"></span>';
+    toggle.addEventListener("click", () => {
+      const expanded = toggle.getAttribute("aria-expanded") === "true";
+      toggle.setAttribute("aria-expanded", String(!expanded));
+      toggle.setAttribute("data-expanded", String(!expanded));
+      toggle.setAttribute("aria-label", `${expanded ? "Expand" : "Collapse"} ${year}`);
+      programList.hidden = expanded;
+    });
+
+    yearItem.classList.add("has-tree-toggle");
+    yearItem.append(heading, programList, toggle);
+    root.append(yearItem);
+  }
+
+  ungrouped.forEach((item) => root.append(item));
+  root.dataset.yearGroupsReady = "true";
+}
+
+function setupConferenceTree() {
+  const root = document.querySelector("#conferences-title")
+    ?.closest(".resource-card")
+    ?.querySelector(":scope > .subfolder-list");
+  if (!root || root.dataset.conferenceTreeReady === "true") return;
+
+  let toggleNumber = 0;
+  const addToggle = (item, childList, label) => {
+    if (!childList || item.querySelector(":scope > .tree-toggle")) return;
+    const toggle = document.createElement("button");
+    const id = `conference-tree-${++toggleNumber}`;
+    childList.id = id;
+    toggle.type = "button";
+    toggle.className = "tree-toggle";
+    toggle.setAttribute("aria-label", `Collapse ${label}`);
+    toggle.setAttribute("aria-controls", id);
+    toggle.setAttribute("aria-expanded", "true");
+    toggle.setAttribute("data-expanded", "true");
+    toggle.innerHTML = '<span class="toggle-chevron" aria-hidden="true"></span>';
+    toggle.addEventListener("click", () => {
+      const expanded = toggle.getAttribute("aria-expanded") === "true";
+      toggle.setAttribute("aria-expanded", String(!expanded));
+      toggle.setAttribute("data-expanded", String(!expanded));
+      toggle.setAttribute("aria-label", `${expanded ? "Expand" : "Collapse"} ${label}`);
+      childList.hidden = expanded;
+    });
+    item.classList.add("has-tree-toggle");
+    item.append(toggle);
+  };
+
+  sortList(root, (a, b) => Number(b.querySelector(":scope > a")?.textContent.match(/\d{4}/)?.[0] || 0) - Number(a.querySelector(":scope > a")?.textContent.match(/\d{4}/)?.[0] || 0));
+  for (const yearItem of root.children) {
+    const yearLink = [...yearItem.children].find((child) => child.tagName === "A");
+    const year = yearLink?.textContent.trim();
+    const monthList = [...yearItem.children].find((child) => child.tagName === "UL");
+    if (!year || !monthList) continue;
+
+    yearItem.classList.add("conference-year-item");
+    yearItem.style.setProperty("--conference-year-accent", year === "2027" ? "#287453" : "#356bd2");
+    addToggle(yearItem, monthList, year);
+    sortList(monthList, (a, b) => {
+      const aName = a.querySelector(":scope > .conference-month-heading")?.textContent.trim().toLowerCase();
+      const bName = b.querySelector(":scope > .conference-month-heading")?.textContent.trim().toLowerCase();
+      return monthOrder.indexOf(bName) - monthOrder.indexOf(aName);
+    });
+
+    for (const monthItem of monthList.children) {
+      const heading = [...monthItem.children].find((child) => child.classList.contains("conference-month-heading"));
+      const eventList = [...monthItem.children].find((child) => child.tagName === "UL");
+      if (!heading || !eventList) continue;
+      const monthName = heading.textContent.trim();
+      monthItem.classList.add("conference-month-item");
+      monthItem.style.setProperty("--conference-month-accent", monthColors[Math.max(0, monthOrder.indexOf(monthName.toLowerCase()))]);
+      eventList.classList.add("conference-event-list");
+      addToggle(monthItem, eventList, monthName);
+    }
+  }
+  root.dataset.conferenceTreeReady = "true";
+}
+
+function treeItemLabel(item) {
+  return [...item.children].find((child) => child.tagName === "A")?.textContent.trim()
+    || [...item.children].find((child) => child.classList.contains("training-year-heading"))?.textContent.trim()
+    || [...item.children].find((child) => child.classList.contains("conference-month-heading"))?.textContent.trim()
+    || "section";
+}
+
 function showTree(list) {
   list.hidden = false;
   for (const item of list.children) {
@@ -169,7 +304,7 @@ function showTree(list) {
     if (toggle) {
       toggle.setAttribute("aria-expanded", "true");
       toggle.setAttribute("data-expanded", "true");
-      toggle.setAttribute("aria-label", `Collapse ${[...item.children].find((child) => child.tagName === "A")?.textContent.trim() || "section"}`);
+      toggle.setAttribute("aria-label", `Collapse ${treeItemLabel(item)}`);
     }
     showTree(childList);
   }
@@ -188,7 +323,11 @@ function filterTree(list, query) {
   for (const item of list.children) {
     const link = [...item.children].find((child) => child.tagName === "A");
     const childList = [...item.children].find((child) => child.tagName === "UL");
-    const directMatch = link?.textContent.toLocaleLowerCase().includes(query) ?? false;
+    const itemLabel = link?.textContent
+      || [...item.children].find((child) => child.classList.contains("training-year-heading"))?.textContent
+      || [...item.children].find((child) => child.classList.contains("conference-month-heading"))?.textContent
+      || "";
+    const directMatch = itemLabel.toLocaleLowerCase().includes(query);
     const descendantMatch = childList ? filterTree(childList, query) : false;
     item.hidden = item.hasAttribute("data-admin-hidden") || !(directMatch || descendantMatch);
     if (childList && (directMatch || descendantMatch)) {
@@ -243,6 +382,8 @@ function applySearch() {
 }
 
 setupMasterclassOrderAndToggles();
+setupTrainingYearGroups();
+setupConferenceTree();
 setupTrainingProgramToggles();
 const layoutButtons = [...document.querySelectorAll("[data-page-layout]")];
 const resourceGrid = document.querySelector(".resource-grid");

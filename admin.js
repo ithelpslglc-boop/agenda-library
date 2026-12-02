@@ -21,6 +21,7 @@ let grid;
 let currentAnchor;
 let currentOwner;
 let currentMonthInfo;
+let otherParentNodes = [];
 let linkedinSettings = { url: "", hidden: false };
 
 function labelOf(anchor) {
@@ -116,6 +117,107 @@ function sortMasterclasses(preview) {
     for (const month of yearList.children) [...month.children].find((child) => child.tagName === "UL")?.classList.add("masterclass-event-grid");
   }
 }
+function groupTrainingProgramsByYear(preview) {
+  const root = preview.querySelector("#training-title")?.closest(".resource-card")?.querySelector(":scope > .subfolder-list");
+  if (!root) return;
+
+  const grouped = new Map();
+  const ungrouped = [];
+  for (const item of [...root.children]) {
+    const link = item.querySelector(":scope > a");
+    const year = labelOf(link).match(/\b(?:19|20)\d{2}\b/)?.[0];
+    if (!year) { ungrouped.push(item); continue; }
+    if (!grouped.has(year)) grouped.set(year, []);
+    grouped.get(year).push(item);
+  }
+  if (!grouped.size) return;
+
+  root.replaceChildren();
+  for (const year of [...grouped.keys()].sort((a, b) => Number(b) - Number(a))) {
+    const group = document.createElement("li");
+    group.className = "training-year-group";
+    group.style.setProperty("--training-year-accent", year === "2027" ? "#287453" : year === "2026" ? "#356bd2" : "#6557a6");
+
+    const heading = document.createElement("span");
+    heading.className = "training-year-heading";
+    heading.textContent = year;
+
+    const programs = document.createElement("ul");
+    programs.className = "nested-folder-list training-year-programs";
+    programs.id = `admin-training-year-${year}`;
+    grouped.get(year).forEach(program => programs.append(program));
+
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "tree-toggle";
+    toggle.setAttribute("aria-label", `Collapse ${year}`);
+    toggle.setAttribute("aria-controls", programs.id);
+    toggle.setAttribute("aria-expanded", "true");
+    toggle.innerHTML = '<span class="toggle-chevron" aria-hidden="true"></span>';
+    toggle.addEventListener("click", () => {
+      const expanded = toggle.getAttribute("aria-expanded") === "true";
+      toggle.setAttribute("aria-expanded", String(!expanded));
+      toggle.setAttribute("aria-label", `${expanded ? "Expand" : "Collapse"} ${year}`);
+      programs.hidden = expanded;
+    });
+
+    group.classList.add("has-tree-toggle");
+    group.append(heading, programs, toggle);
+    root.append(group);
+  }
+  ungrouped.forEach(item => root.append(item));
+}
+function sortConferences(preview) {
+  const root = preview.querySelector("#conferences-title")?.closest(".resource-card")?.querySelector(":scope > .subfolder-list");
+  if (!root) return;
+
+  [...root.children].sort((a, b) => Number(labelOf(b.querySelector(":scope > a")).match(/\d{4}/)?.[0] || 0) - Number(labelOf(a.querySelector(":scope > a")).match(/\d{4}/)?.[0] || 0)).forEach(item => root.append(item));
+  let toggleIndex = 0;
+  const addToggle = (item, list, label) => {
+    if (!list || item.querySelector(":scope > .tree-toggle")) return;
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "tree-toggle";
+    toggle.setAttribute("aria-label", `Collapse ${label}`);
+    toggle.setAttribute("aria-controls", list.id || `admin-conference-tree-${++toggleIndex}`);
+    if (!list.id) list.id = toggle.getAttribute("aria-controls");
+    toggle.setAttribute("aria-expanded", "true");
+    toggle.innerHTML = '<span class="toggle-chevron" aria-hidden="true"></span>';
+    toggle.addEventListener("click", () => {
+      const expanded = toggle.getAttribute("aria-expanded") === "true";
+      toggle.setAttribute("aria-expanded", String(!expanded));
+      toggle.setAttribute("aria-label", `${expanded ? "Expand" : "Collapse"} ${label}`);
+      list.hidden = expanded;
+    });
+    item.classList.add("has-tree-toggle");
+    item.append(toggle);
+  };
+
+  for (const yearItem of root.children) {
+    const year = labelOf(yearItem.querySelector(":scope > a"));
+    if (!/^\d{4}$/.test(year)) continue;
+    yearItem.classList.add("conference-year-item");
+    yearItem.style.setProperty("--conference-year-accent", year === "2027" ? "#287453" : "#356bd2");
+    const monthList = [...yearItem.children].find(child => child.tagName === "UL");
+    if (!monthList) continue;
+    addToggle(yearItem, monthList, year);
+    [...monthList.children].sort((a, b) => {
+      const aName = a.querySelector(":scope > .conference-month-heading")?.textContent.trim();
+      const bName = b.querySelector(":scope > .conference-month-heading")?.textContent.trim();
+      return MONTH_NAMES.indexOf(bName) - MONTH_NAMES.indexOf(aName);
+    }).forEach(item => monthList.append(item));
+
+    for (const monthItem of monthList.children) {
+      const heading = monthItem.querySelector(":scope > .conference-month-heading");
+      const events = [...monthItem.children].find(child => child.tagName === "UL");
+      if (!heading || !events) continue;
+      monthItem.classList.add("conference-month-item");
+      monthItem.style.setProperty("--conference-month-accent", "#287453");
+      events.classList.add("conference-event-list");
+      addToggle(monthItem, events, heading.textContent.trim());
+    }
+  }
+}
 function filterPreview(preview) {
   const query = search.value.trim().toLowerCase();
   for (const card of preview.querySelectorAll(".resource-card")) {
@@ -127,6 +229,10 @@ function filterPreview(preview) {
       continue;
     }
     const matches = new Set(cardLinks.filter((a) => `${labelOf(a)} ${a.href}`.toLowerCase().includes(query)));
+    for (const heading of card.querySelectorAll(".conference-month-heading")) {
+      if (!heading.textContent.toLowerCase().includes(query)) continue;
+      heading.closest("li")?.querySelectorAll("li a").forEach(link => matches.add(link));
+    }
     for (const match of matches) {
       let item = match.closest("li");
       while (item && card.contains(item)) { item.hidden = false; item = item.parentElement?.closest("li") || null; }
@@ -151,6 +257,8 @@ function renderPreview() {
   const previewLinks = [...preview.querySelectorAll("a")];
   previewLinks.forEach((anchor, index) => { anchor.dataset.adminSourceIndex = String(index); });
   sortMasterclasses(preview);
+  groupTrainingProgramsByYear(preview);
+  sortConferences(preview);
   [...preview.querySelectorAll("a")].forEach((anchor) => {
     const sourceIndex = Number(anchor.dataset.adminSourceIndex);
     const sourceAnchor = sourceLinks[sourceIndex];
@@ -159,6 +267,7 @@ function renderPreview() {
     const masterclassFolder = sourceAnchor.closest(".masterclass-card");
     const sourceName = labelOf(sourceAnchor);
     if (masterclassFolder && (/^\d{4}$/.test(sourceName) || MONTH_NAMES.includes(sourceName))) return;
+    if (sourceAnchor.closest(".conference-year-item") && /^\d{4}$/.test(sourceName)) return;
     if (sourceAnchor.closest(".edition-row") || ["eu", "us"].includes(sourceName.trim().toLowerCase())) return;
     const button = document.createElement("button");
     button.type = "button";
@@ -390,6 +499,73 @@ function createMasterclassMonth(yearItem, name, url) {
   if (!list) { list = document.createElement("ul"); list.className = "nested-folder-list"; yearItem.append(list); }
   return appendFolder(list, name, url, "nested-folder-list");
 }
+function conferenceRootList() {
+  return grid?.querySelector("#conferences-title")?.closest(".resource-card")?.querySelector(":scope > .subfolder-list");
+}
+function conferenceYears() {
+  return [...(conferenceRootList()?.children || [])]
+    .filter(item => /^\d{4}$/.test(labelOf(item.querySelector(":scope > a"))))
+    .sort((a, b) => Number(labelOf(b.querySelector(":scope > a"))) - Number(labelOf(a.querySelector(":scope > a"))));
+}
+function conferenceYearItemFor(name) {
+  return conferenceYears().find(item => labelOf(item.querySelector(":scope > a")) === name);
+}
+function conferenceMonths(yearItem) {
+  const list = [...(yearItem?.children || [])].find(child => child.tagName === "UL");
+  return [...(list?.children || [])]
+    .filter(item => item.querySelector(":scope > .conference-month-heading"))
+    .sort((a, b) => MONTH_NAMES.indexOf(b.querySelector(":scope > .conference-month-heading").textContent.trim()) - MONTH_NAMES.indexOf(a.querySelector(":scope > .conference-month-heading").textContent.trim()));
+}
+function conferenceMonthName(item) {
+  return item?.querySelector(":scope > .conference-month-heading")?.textContent.trim() || "";
+}
+function conferenceMonthItemFor(yearItem, monthName) {
+  return conferenceMonths(yearItem).find(item => conferenceMonthName(item) === monthName);
+}
+function createConferenceYear(name, url) {
+  const root = conferenceRootList();
+  if (!root || !/^\d{4}$/.test(name) || conferenceYearItemFor(name)) throw new Error("Enter a new four-digit conference year.");
+  const item = appendFolder(root, name, url, "nested-folder-list");
+  item.classList.add("conference-year-item");
+  return item;
+}
+function createConferenceMonth(yearItem, name) {
+  if (!yearItem || !MONTH_NAMES.includes(name) || conferenceMonthItemFor(yearItem, name)) throw new Error("Choose a new month for the selected conference year.");
+  let list = [...yearItem.children].find(child => child.tagName === "UL");
+  if (!list) { list = document.createElement("ul"); list.className = "nested-folder-list"; yearItem.append(list); }
+  const item = document.createElement("li");
+  item.className = "conference-month-item";
+  const heading = document.createElement("span");
+  heading.className = "conference-month-heading";
+  heading.textContent = name;
+  const events = document.createElement("ul");
+  events.className = "nested-folder-list";
+  item.append(heading, events);
+  list.append(item);
+  return item;
+}
+function populateConferenceYearChoices(selected = "") {
+  const select = document.querySelector("#entry-conference-year");
+  select.replaceChildren(new Option("Choose conference year…", ""));
+  conferenceYears().forEach(item => {
+    const year = labelOf(item.querySelector(":scope > a"));
+    select.add(new Option(year, year));
+  });
+  if (selected && [...select.options].some(option => option.value === selected)) select.value = selected;
+  else if (conferenceYears().length) select.selectedIndex = 1;
+  populateConferenceMonthChoices();
+}
+function populateConferenceMonthChoices(selected = "") {
+  const select = document.querySelector("#entry-conference-month");
+  const yearItem = conferenceYearItemFor(document.querySelector("#entry-conference-year").value);
+  select.replaceChildren(new Option(yearItem ? "Choose conference month…" : "Select a year first…", ""));
+  conferenceMonths(yearItem).forEach(item => {
+    const month = conferenceMonthName(item);
+    select.add(new Option(month, month));
+  });
+  if (selected && [...select.options].some(option => option.value === selected)) select.value = selected;
+  else if (select.options.length > 1) select.selectedIndex = 1;
+}
 function refreshAddYearChoices(selected = "") {
   const select = document.querySelector("#entry-year");
   select.replaceChildren(new Option("Choose year…", ""));
@@ -436,36 +612,45 @@ function updateAddFormVisibility() {
   const other = type === "other";
   const yearPicker = type === "event" || type === "month";
   const monthPicker = type === "event" || type === "month";
+  const conferenceYearPicker = type === "conference-event" || type === "conference-month";
+  const conferenceMonthPicker = type === "conference-event";
   const newYear = yearPicker && year === "__new_year__";
   const newMonth = type === "event" && (month === "__new_month__" || newYear);
   document.querySelector("#entry-parent-row").hidden = !other;
   document.querySelector("#entry-year-row").hidden = !yearPicker;
   document.querySelector("#entry-month-row").hidden = !monthPicker;
+  document.querySelector("#entry-conference-year-row").hidden = !conferenceYearPicker;
+  document.querySelector("#entry-conference-month-row").hidden = !conferenceMonthPicker;
   document.querySelector("#entry-new-year-fields").hidden = !newYear;
   document.querySelector("#entry-new-month-fields").hidden = !newMonth;
   document.querySelector("#entry-parent").required = other;
   document.querySelector("#entry-year").required = yearPicker;
   document.querySelector("#entry-month").required = monthPicker;
+  document.querySelector("#entry-conference-year").required = conferenceYearPicker;
+  document.querySelector("#entry-conference-month").required = conferenceMonthPicker;
   document.querySelector("#entry-new-month-name").required = newMonth;
   setRequired("#entry-new-year-name", newYear); setRequired("#entry-new-year-url", newYear);
   setRequired("#entry-new-month-url", newMonth);
   document.querySelector("#entry-main-fields").hidden = type === "month" && month !== "__new_month__";
   const nameLabel = document.querySelector("#entry-name-label");
   const urlLabel = document.querySelector("#entry-url-label");
-  const nameTitle = type === "year" ? "Year" : type === "month" ? "Month name" : type === "event" ? "Event name" : "Name";
-  const urlTitle = type === "year" ? "Year folder URL" : type === "month" ? "Month folder URL" : "Google Drive URL";
+  const nameTitle = type === "year" || type === "conference-year" ? "Year" : type === "month" || type === "conference-month" ? "Month name" : type === "event" || type === "conference-event" ? "Event name" : "Name";
+  const urlTitle = type === "year" || type === "conference-year" ? "Year folder URL" : type === "month" ? "Month folder URL" : "Google Drive URL";
   nameLabel.firstChild.textContent = nameTitle;
   urlLabel.firstChild.textContent = urlTitle;
+  urlLabel.parentElement.hidden = type === "conference-month";
   document.querySelector("#entry-name").required = true;
-  document.querySelector("#entry-url").required = true;
+  document.querySelector("#entry-url").required = type !== "conference-month";
 }
 function populateOtherParents() {
   const select = document.querySelector("#entry-parent");
   select.replaceChildren();
-  [...grid.querySelectorAll("a")].forEach((anchor, index) => {
+  otherParentNodes = [...grid.querySelectorAll("a, .conference-month-heading")];
+  otherParentNodes.forEach((anchor, index) => {
     const option = document.createElement("option"); option.value = String(index);
-    const isHeading = anchor === anchor.closest(".resource-card")?.querySelector(":scope > .resource-title");
-    option.textContent = isHeading ? `${labelOf(anchor)} › add folder` : `${context(anchor)} › ${labelOf(anchor)}`;
+    const name = anchor.classList.contains("conference-month-heading") ? anchor.textContent.trim() : labelOf(anchor);
+    const isHeading = anchor.tagName === "A" && anchor === anchor.closest(".resource-card")?.querySelector(":scope > .resource-title");
+    option.textContent = isHeading ? `${name} › add folder` : `${context(anchor)} › ${name}`;
     select.append(option);
   });
 }
@@ -476,13 +661,21 @@ function openAddDialog() {
   monthSelect.replaceChildren(...MONTH_NAMES.map((month) => new Option(month, month)));
   document.querySelector("#entry-type").value = "event";
   refreshAddYearChoices();
+  populateConferenceYearChoices();
   updateAddFormVisibility();
   addDialog.showModal();
 }
 document.querySelector("#add-entry").addEventListener("click", openAddDialog);
-document.querySelector("#entry-type").addEventListener("change", refreshAddMonthChoices);
+document.querySelector("#entry-type").addEventListener("change", () => {
+  refreshAddMonthChoices();
+  populateConferenceYearChoices();
+});
 document.querySelector("#entry-year").addEventListener("change", refreshAddMonthChoices);
 document.querySelector("#entry-month").addEventListener("change", updateAddFormVisibility);
+document.querySelector("#entry-conference-year").addEventListener("change", () => {
+  populateConferenceMonthChoices();
+  updateAddFormVisibility();
+});
 addDialog.addEventListener("click", (event) => { if (event.target === addDialog) addDialog.close(); });
 document.querySelectorAll("[data-close-edit]").forEach((button) => button.addEventListener("click", () => editDialog.close()));
 editDialog.addEventListener("click", (event) => { if (event.target === editDialog) editDialog.close(); });
@@ -514,6 +707,19 @@ addForm.addEventListener("submit", (event) => {
     if ((!addsYear && !existingYear) || document.querySelector("#entry-month").value !== "__new_month__" || !MONTH_NAMES.includes(name) || duplicateMonth || !isDriveUrl(url)) return;
     const yearItem = addsYear ? createMasterclassYear(newYearName, newYearUrl) : existingYear;
     createdLink = createMasterclassMonth(yearItem, name, url).querySelector(":scope > a");
+  } else if (type === "conference-year") {
+    if (!/^\d{4}$/.test(name) || conferenceYearItemFor(name) || !isDriveUrl(url)) {
+      status.textContent = "Enter a new four-digit conference year and its Drive folder URL.";
+      return;
+    }
+    createdLink = createConferenceYear(name, url).querySelector(":scope > a");
+  } else if (type === "conference-month") {
+    const yearItem = conferenceYearItemFor(document.querySelector("#entry-conference-year").value);
+    if (!yearItem || !MONTH_NAMES.includes(name) || conferenceMonthItemFor(yearItem, name)) {
+      status.textContent = "Choose a conference year and enter a month that is not already listed.";
+      return;
+    }
+    createConferenceMonth(yearItem, name);
   } else if (type === "event") {
     const existingYear = addsYear ? null : yearItemFor(selectedYear);
     const newMonth = document.querySelector("#entry-month").value === "__new_month__";
@@ -535,8 +741,25 @@ addForm.addEventListener("submit", (event) => {
     if (badge) link.dataset.badge = badge;
     if (EXPIRING_BADGES.has(badge.toLowerCase())) link.dataset.badgeExpiresAt = String(Date.now() + BADGE_EXPIRY_MS);
     item.append(link); monthList.append(item); createdLink = link;
+  } else if (type === "conference-event") {
+    const yearItem = conferenceYearItemFor(document.querySelector("#entry-conference-year").value);
+    const monthItem = conferenceMonthItemFor(yearItem, document.querySelector("#entry-conference-month").value);
+    const eventList = [...(monthItem?.children || [])].find(child => child.tagName === "UL");
+    if (!eventList || !name || !isDriveUrl(url)) {
+      status.textContent = "Choose a conference year and month, then enter the event name and Drive URL.";
+      return;
+    }
+    const item = document.createElement("li");
+    const link = document.createElement("a");
+    link.textContent = name;
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    item.append(link);
+    eventList.append(item);
+    createdLink = link;
   } else {
-    const parent = [...grid.querySelectorAll("a")][Number(document.querySelector("#entry-parent").value)];
+    const parent = otherParentNodes[Number(document.querySelector("#entry-parent").value)];
     const li = parent?.closest("li"); const card = parent?.closest(".resource-card");
     let list = li?.querySelector(":scope > ul") || card?.querySelector(":scope > ul");
     if (!list && parent) { list = document.createElement("ul"); list.className = li ? "nested-folder-list" : "subfolder-list"; (li || card).append(list); }

@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#f3f5f8">
   <title>GLC Agenda · Admin</title>
   <link rel="icon" type="image/png" href="images/notebook.png?v=1">
-  <link rel="stylesheet" href="style.css?v=68">
+  <link rel="stylesheet" href="style.css?v=70">
   <link rel="stylesheet" href="admin.css?v=32">
-  <script src="admin.js?v=31" defer></script>
+  <script src="admin.js?v=33" defer></script>
 </head>
 <body>
   <main class="admin-page">
@@ -51,9 +51,11 @@
     </form></dialog>
     <dialog id="entry-dialog"><form method="dialog" id="entry-form">
       <div class="dialog-heading"><h2>Add a link</h2><button class="icon-button" value="cancel" aria-label="Close">×</button></div>
-      <label>What are you adding?<select id="entry-type"><option value="event">Masterclass / event</option><option value="month">Masterclass month</option><option value="year">Masterclass year</option><option value="other">Other folder or link</option></select></label>
+      <label>What are you adding?<select id="entry-type"><option value="event">Masterclass / event</option><option value="month">Masterclass month</option><option value="year">Masterclass year</option><option value="conference-event">Conference event</option><option value="conference-month">Conference month</option><option value="conference-year">Conference year</option><option value="other">Other folder or link</option></select></label>
       <label id="entry-parent-row" hidden>Place under<select id="entry-parent"></select></label>
       <label id="entry-year-row" hidden>Year<select id="entry-year"></select></label>
+      <label id="entry-conference-year-row" hidden>Conference year<select id="entry-conference-year"></select></label>
+      <label id="entry-conference-month-row" hidden>Conference month<select id="entry-conference-month"></select></label>
       <div id="entry-new-year-fields" class="new-location-fields" hidden><label>New year<input id="entry-new-year-name" inputmode="numeric" placeholder="2028"></label><label>Year folder URL<input id="entry-new-year-url" type="url" placeholder="https://drive.google.com/…"></label></div>
       <label id="entry-month-row" hidden>Month<select id="entry-month"></select></label>
       <div id="entry-new-month-fields" class="new-location-fields" hidden><label>New month<select id="entry-new-month-name"></select></label><label>Month folder URL<input id="entry-new-month-url" type="url" placeholder="https://drive.google.com/…"></label></div>
