@@ -1058,6 +1058,35 @@ body::before {
 .masterclass-card>.subfolder-list>li>a,
 .conference-year-item>a,
 .training-year-heading { display:flex; width:100%; min-height:32px; align-items:center; margin:0; padding:0 40px 9px 0; font-size:26px; font-weight:750; line-height:1.25; letter-spacing:normal; }
+
+/* Unify Training Programs with the shared frosted card theme. */
+.training-year-programs > li { border:1px solid color-mix(in srgb,var(--training-program-accent,#4566dc) 26%,white); border-left:4px solid color-mix(in srgb,var(--training-program-accent,#4566dc) 82%,white); background:linear-gradient(135deg,color-mix(in srgb,var(--training-program-accent,#4566dc) 7%,white),rgba(255,255,255,.82)); box-shadow:0 6px 18px -14px color-mix(in srgb,var(--training-program-accent,#4566dc) 42%,transparent),inset 0 1px rgba(255,255,255,.88); backdrop-filter:blur(12px) saturate(135%); -webkit-backdrop-filter:blur(12px) saturate(135%); }
+.training-year-programs > li > .nested-folder-list > li > a { background:rgba(255,255,255,.62); }
+.training-year-programs > li > .nested-folder-list > li > .nested-folder-list > li { background:linear-gradient(135deg,color-mix(in srgb,var(--training-program-accent,#4566dc) 4%,white),rgba(255,255,255,.78)); box-shadow:0 3px 10px -8px color-mix(in srgb,var(--training-program-accent,#4566dc) 35%,transparent),inset 0 1px rgba(255,255,255,.9); }
+.training-year-programs > li > .nested-folder-list > li > .nested-folder-list > li > .edition-row a { background:rgba(255,255,255,.78); }
+/* Slightly squarer cards throughout, while retaining pill-shaped badges. */
+.resource-card { border-radius:14px; }
+.masterclass-card>.subfolder-list>li,
+.conference-year-item,
+.training-year-group { border-radius:10px; }
+.masterclass-card .masterclass-event-grid>li,
+.conference-event-list>li,
+.training-year-programs>li { border-radius:8px; }
+.training-year-programs>li>.nested-folder-list>li>.nested-folder-list>li { border-radius:7px; }
+@media(max-width:700px) { .resource-card { border-radius:12px; } }
+/* Light, coordinated program accents to match the site's frosted palette. */
+.training-year-programs > li:nth-child(4n+1) { --training-program-accent:#7187e2; }
+.training-year-programs > li:nth-child(4n+2) { --training-program-accent:#54ac9e; }
+.training-year-programs > li:nth-child(4n+3) { --training-program-accent:#9b80cf; }
+.training-year-programs > li:nth-child(4n) { --training-program-accent:#d29b5f; }
+.training-year-programs > li:has(>a[href*="1daEy_Qz6nLJKX4zg0Cs69cZ3SudsNpVd"]) { --training-program-accent:#62b7cf; }
+.training-year-programs > li { border-left-color:var(--training-program-accent); background:linear-gradient(120deg,color-mix(in srgb,var(--training-program-accent) 11%,white),rgba(255,255,255,.84)); }
+.resource-card:has(#training-title) .resource-title { color:#244b9e; -webkit-text-fill-color:#244b9e; }
+.training-year-programs > li > a { color:#10182e; -webkit-text-fill-color:#10182e; }
+.training-year-programs > li > a { font-weight:600; }
+.training-year-programs > li > .nested-folder-list > li > a { font-weight:600; }
+.training-year-programs > li > .nested-folder-list > li > .nested-folder-list > li > a { font-weight:600; }
+.training-year-programs > li > .nested-folder-list > li > .nested-folder-list > li > .edition-row a { font-weight:650; }
 @media(max-width:700px) {
   .page { width:calc(100% - 16px); }
   .resource-card { padding:17px 14px; }
