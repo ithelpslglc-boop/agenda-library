@@ -66,6 +66,7 @@ function yearNameOf(item) {
 }
 function monthNameOf(item) {
   return item?.querySelector(":scope > .conference-month-heading")?.textContent.trim()
+    || item?.querySelector(":scope > .masterclass-month-label")?.textContent.trim()
     || labelOf(item?.querySelector(":scope > a"));
 }
 function monthInfo(anchor) {
@@ -131,7 +132,7 @@ function sortMasterclasses(preview) {
     const yearList = [...year.children].find((child) => child.tagName === "UL");
     if (!yearList) continue;
     yearList.classList.add("masterclass-month-grid");
-    [...yearList.children].sort((a, b) => MONTH_NAMES.indexOf(labelOf(b.querySelector(":scope > a"))) - MONTH_NAMES.indexOf(labelOf(a.querySelector(":scope > a")))).forEach((item) => yearList.append(item));
+    [...yearList.children].sort((a, b) => MONTH_NAMES.indexOf(monthNameOf(b)) - MONTH_NAMES.indexOf(monthNameOf(a))).forEach((item) => yearList.append(item));
     for (const month of yearList.children) [...month.children].find((child) => child.tagName === "UL")?.classList.add("masterclass-event-grid");
   }
 }
@@ -606,8 +607,8 @@ function yearItemFor(name) {
 }
 function monthsInYear(yearItem) {
   const list = [...(yearItem?.children || [])].find((child) => child.tagName === "UL");
-  return [...(list?.children || [])].filter((item) => MONTH_NAMES.includes(labelOf(item.querySelector(":scope > a"))))
-    .sort((a, b) => MONTH_NAMES.indexOf(labelOf(b.querySelector(":scope > a"))) - MONTH_NAMES.indexOf(labelOf(a.querySelector(":scope > a"))));
+  return [...(list?.children || [])].filter((item) => MONTH_NAMES.includes(monthNameOf(item)))
+    .sort((a, b) => MONTH_NAMES.indexOf(monthNameOf(b)) - MONTH_NAMES.indexOf(monthNameOf(a)));
 }
 function appendFolder(list, name, url, childListClass) {
   const item = document.createElement("li");
@@ -625,7 +626,7 @@ function createMasterclassYear(name, url) {
   return appendFolder(root, name, url, "nested-folder-list");
 }
 function createMasterclassMonth(yearItem, name, url) {
-  if (!MONTH_NAMES.includes(name.trim()) || monthsInYear(yearItem).some((item) => labelOf(item.querySelector(":scope > a")) === name.trim())) throw new Error("Choose a month that is not already listed for this year.");
+  if (!MONTH_NAMES.includes(name.trim()) || monthsInYear(yearItem).some((item) => monthNameOf(item) === name.trim())) throw new Error("Choose a month that is not already listed for this year.");
   let list = [...yearItem.children].find((child) => child.tagName === "UL");
   if (!list) { list = document.createElement("ul"); list.className = "nested-folder-list"; yearItem.append(list); }
   return appendFolder(list, name, url, "nested-folder-list");
@@ -715,7 +716,7 @@ function refreshAddMonthChoices() {
   const yearSelect = document.querySelector("#entry-year");
   const addingMonth = document.querySelector("#entry-type").value === "month";
   const months = monthsInYear(yearItemFor(yearSelect.value));
-  const existingNames = new Set(months.map((item) => labelOf(item.querySelector(":scope > a"))));
+  const existingNames = new Set(months.map((item) => monthNameOf(item)));
   const availableNames = MONTH_NAMES.filter((name) => !existingNames.has(name));
   const newMonthName = document.querySelector("#entry-new-month-name");
   const oldMonthName = newMonthName.value;
@@ -723,7 +724,7 @@ function refreshAddMonthChoices() {
   if (availableNames.includes(oldMonthName)) newMonthName.value = oldMonthName;
   select.replaceChildren(new Option(addingMonth ? "Months in selected year" : (months.length ? "Choose month…" : "Add the first month…"), ""));
   for (const item of months) {
-    const name = labelOf(item.querySelector(":scope > a"));
+    const name = monthNameOf(item);
     const option = new Option(addingMonth ? `${name} (already added)` : name, addingMonth ? `existing:${name}` : name);
     option.disabled = addingMonth;
     select.add(option);
@@ -834,7 +835,7 @@ addForm.addEventListener("submit", (event) => {
     createdLink = createMasterclassYear(name, url).querySelector(":scope > a");
   } else if (type === "month") {
     const existingYear = addsYear ? null : yearItemFor(selectedYear);
-    const duplicateMonth = existingYear && monthsInYear(existingYear).some((item) => labelOf(item.querySelector(":scope > a")) === name);
+    const duplicateMonth = existingYear && monthsInYear(existingYear).some((item) => monthNameOf(item) === name);
     if ((!addsYear && !existingYear) || document.querySelector("#entry-month").value !== "__new_month__" || !MONTH_NAMES.includes(name) || duplicateMonth || !isDriveUrl(url)) return;
     const yearItem = addsYear ? createMasterclassYear(newYearName, newYearUrl) : existingYear;
     createdLink = createMasterclassMonth(yearItem, name, url).querySelector(":scope > a");
@@ -856,13 +857,13 @@ addForm.addEventListener("submit", (event) => {
     const newMonth = document.querySelector("#entry-month").value === "__new_month__";
     const newMonthName = document.querySelector("#entry-new-month-name").value;
     const newMonthUrl = document.querySelector("#entry-new-month-url").value.trim();
-    const duplicateMonth = existingYear && monthsInYear(existingYear).some((item) => labelOf(item.querySelector(":scope > a")) === newMonthName);
+    const duplicateMonth = existingYear && monthsInYear(existingYear).some((item) => monthNameOf(item) === newMonthName);
     if ((!addsYear && !existingYear) || !name || !isDriveUrl(url) ||
       (newMonth && (!MONTH_NAMES.includes(newMonthName) || duplicateMonth || !isDriveUrl(newMonthUrl)))) return;
     const yearItem = addsYear ? createMasterclassYear(newYearName, newYearUrl) : existingYear;
     let monthItem = newMonth
       ? createMasterclassMonth(yearItem, newMonthName, newMonthUrl)
-      : monthsInYear(yearItem).find((item) => labelOf(item.querySelector(":scope > a")) === document.querySelector("#entry-month").value);
+      : monthsInYear(yearItem).find((item) => monthNameOf(item) === document.querySelector("#entry-month").value);
     if (!monthItem) return;
     const monthList = [...monthItem.children].find((child) => child.tagName === "UL");
     if (!monthList) return;

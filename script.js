@@ -70,6 +70,10 @@ const monthColors = ["#3f69a8", "#92536f", "#347c71", "#a36b2e", "#5d783d", "#34
 function sortList(list, compare) {
   [...list.children].sort(compare).forEach((item) => list.append(item));
 }
+function masterclassMonthLabel(item) {
+  return (item.querySelector(":scope > .masterclass-month-label") || item.querySelector(":scope > a"))
+    ?.textContent.replace("↗", "").trim().toLowerCase() || "";
+}
 
 function setupMasterclassOrderAndToggles() {
   const root = document.querySelector("#masterclasses-title")?.closest(".resource-card")?.querySelector(":scope > .subfolder-list");
@@ -83,9 +87,9 @@ function setupMasterclassOrderAndToggles() {
     const yearMonths = [...yearItem.children].find((child) => child.tagName === "UL");
     if (!yearMonths) continue;
     yearMonths.classList.add("masterclass-month-grid");
-    sortList(yearMonths, (a, b) => monthOrder.indexOf(b.querySelector(":scope > a")?.textContent.replace("↗", "").trim().toLowerCase()) - monthOrder.indexOf(a.querySelector(":scope > a")?.textContent.replace("↗", "").trim().toLowerCase()));
+    sortList(yearMonths, (a, b) => monthOrder.indexOf(masterclassMonthLabel(b)) - monthOrder.indexOf(masterclassMonthLabel(a)));
     for (const monthItem of yearMonths.children) {
-      const monthName = monthItem.querySelector(":scope > a")?.textContent.replace("↗", "").trim().toLowerCase();
+      const monthName = masterclassMonthLabel(monthItem);
       monthItem.style.setProperty("--month-accent", monthColors[Math.max(0, monthOrder.indexOf(monthName))]);
       const eventList = [...monthItem.children].find((child) => child.tagName === "UL");
       if (eventList) eventList.classList.add("masterclass-event-grid");
@@ -101,14 +105,14 @@ function setupMasterclassOrderAndToggles() {
   const toggleItems = [...root.children, ...[...root.children].flatMap((year) => { const months = [...year.children].find((child) => child.tagName === "UL"); return months ? [...months.children] : []; })];
   for (const item of toggleItems) {
     const childList = [...item.children].find((child) => child.tagName === "UL");
-    const link = [...item.children].find((child) => child.tagName === "A");
-    if (!childList || !link) continue;
+    const label = [...item.children].find((child) => child.tagName === "A" || child.classList.contains("masterclass-month-label"));
+    if (!childList || !label) continue;
     const toggle = document.createElement("button");
     const id = `masterclass-tree-${++counter}`;
     childList.id = id;
     toggle.type = "button";
     toggle.className = "tree-toggle";
-    toggle.setAttribute("aria-label", `Collapse ${link.textContent.trim()}`);
+    toggle.setAttribute("aria-label", `Collapse ${label.textContent.trim()}`);
     toggle.setAttribute("aria-controls", id);
     toggle.setAttribute("aria-expanded", "true");
     toggle.setAttribute("data-expanded", "true");
@@ -116,7 +120,7 @@ function setupMasterclassOrderAndToggles() {
     toggle.addEventListener("click", () => {
       const expanded = toggle.getAttribute("aria-expanded") === "true";
       toggle.setAttribute("aria-expanded", String(!expanded));
-      toggle.setAttribute("aria-label", `${expanded ? "Expand" : "Collapse"} ${link.textContent.trim()}`);
+      toggle.setAttribute("aria-label", `${expanded ? "Expand" : "Collapse"} ${label.textContent.trim()}`);
       toggle.setAttribute("data-expanded", String(!expanded));
       childList.hidden = expanded;
     });

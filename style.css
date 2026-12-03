@@ -1219,7 +1219,7 @@ body::before {
   margin:0 0 8px;
 }
 .masterclass-card>.subfolder-list>li>.nested-folder-list>li.has-tree-toggle>.tree-toggle { top:11px; right:8px; }
-.masterclass-card .masterclass-event-grid { width:100%; grid-template-columns:minmax(0,1fr); }
+.resource-grid.layout-tabs .masterclass-card .masterclass-event-grid { width:100%; grid-template-columns:minmax(0,1fr); }
 
 /* Give the other full-width category tabs the same three-across use of space. */
 .resource-grid.layout-tabs .resource-card:has(#conferences-title)>.subfolder-list>.conference-year-item>.nested-folder-list,
@@ -1261,6 +1261,10 @@ body::before {
 }
 .resource-grid.layout-tabs .resource-card:has(#contracts-title)>.subfolder-list>li,
 .resource-grid.layout-tabs .resource-card:has(#qaqc-title)>.subfolder-list>li { min-width:0; }
+/* Keep the narrow Masterclasses column single-month-per-row in three-section mode. */
+.resource-grid.layout-three .masterclass-card>.subfolder-list>li>.masterclass-month-grid {
+  grid-template-columns:minmax(0,1fr);
+}
 .masterclass-card>.subfolder-list>li>.masterclass-month-grid,
 .resource-grid.layout-tabs .resource-card:has(#conferences-title)>.subfolder-list>.conference-year-item>.nested-folder-list,
 .resource-grid.layout-tabs .resource-card:has(#sponsorship-title)>.subfolder-list>.sponsorship-year-item>.sponsorship-month-list,
@@ -1297,8 +1301,40 @@ body::before {
   .resource-grid.layout-tabs .resource-card:has(#contracts-title)>.subfolder-list,
   .resource-grid.layout-tabs .resource-card:has(#qaqc-title)>.subfolder-list { grid-template-columns:minmax(0,1fr); }
 }
+/* In the two-section layout, stack months but fit three event entries across. */
+.resource-grid.layout-two .masterclass-card>.subfolder-list>li>.masterclass-month-grid { grid-template-columns:minmax(0,1fr); }
+.resource-grid.layout-two .masterclass-card .masterclass-event-grid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  width:100%;
+}
+@media(max-width:1050px) {
+  .resource-grid.layout-two .masterclass-card .masterclass-event-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:650px) {
+  .resource-grid.layout-two .masterclass-card .masterclass-event-grid { grid-template-columns:minmax(0,1fr); }
+}
 @media(max-width:700px) {
   .page { width:calc(100% - 16px); }
   .resource-card { padding:17px 14px; }
   .masterclass-card { padding:20px 14px 8px; }
 }
+.masterclass-month-label {
+  --dot:var(--month-accent,var(--indigo));
+  display:inline-flex;
+  min-height:28px;
+  align-items:center;
+  gap:8px;
+  margin:0 0 8px;
+  padding:5px 12px;
+  border:1px solid color-mix(in srgb,var(--dot) 28%,white);
+  border-radius:999px;
+  background:color-mix(in srgb,var(--dot) 8%,white);
+  color:color-mix(in srgb,var(--dot) 75%,#0f172a);
+  font-family:var(--mono);
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+}
+.masterclass-month-label::before { width:6px; height:6px; flex:0 0 6px; border-radius:50%; background:var(--dot); box-shadow:0 0 8px var(--dot); content:""; }
