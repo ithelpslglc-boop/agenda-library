@@ -546,6 +546,11 @@ li.has-tree-toggle { position: relative; }
 .layout-switch button:hover { background:rgba(91,108,255,.08); color:var(--indigo); }
 .layout-switch button[aria-pressed="true"] { border-color:rgba(91,108,255,.18); background:rgba(91,108,255,.12); color:var(--indigo); }
 .layout-switch svg { width:20px; height:16px; fill:currentColor; }
+.category-tabs { display:flex; width:100%; align-items:stretch; gap:5px; margin:12px 0 0; padding:5px; overflow-x:auto; border:1px solid rgba(255,255,255,.9); border-radius:12px; background:rgba(255,255,255,.56); box-shadow:0 8px 24px rgba(39,57,105,.06),inset 0 1px rgba(255,255,255,.86); backdrop-filter:blur(16px) saturate(140%); -webkit-backdrop-filter:blur(16px) saturate(140%); scrollbar-width:thin; }
+.category-tabs[hidden] { display:none !important; }
+.category-tabs button { flex:0 0 auto; min-height:38px; padding:8px 14px; border:1px solid transparent; border-radius:8px; background:transparent; color:var(--text-soft); font:inherit; font-size:13px; font-weight:650; white-space:nowrap; cursor:pointer; transition:background .15s ease,color .15s ease,border-color .15s ease; }
+.category-tabs button:hover { border-color:color-mix(in srgb,var(--module-accent,#5067e8) 20%,white); background:rgba(255,255,255,.68); color:var(--text); }
+.category-tabs button[aria-pressed="true"] { border-color:color-mix(in srgb,var(--indigo) 20%,white); background:linear-gradient(135deg,rgba(255,255,255,.98),rgba(232,238,255,.86)); color:#253c91; box-shadow:0 4px 12px rgba(39,57,105,.08),inset 0 1px #fff; }
 
 .resource-grid.layout-two { grid-template-columns:minmax(0,30fr) minmax(0,70fr); grid-template-areas:"support masterclasses"; gap:20px; }
 .resource-grid.layout-two>.masterclass-column { grid-area:masterclasses; min-width:0; }
@@ -589,6 +594,82 @@ li.has-tree-toggle { position: relative; }
   .directory-control-row .search-field { flex:1 1 100%; width:100%; }
   .directory-control-row .admin-link { margin-left:auto; }
   .resource-grid.layout-three>.support-column { column-count:1; }
+}
+
+/* Tab layout: one selected category fills the whole content area. */
+.resource-grid.layout-tabs { display:grid; grid-template-columns:minmax(0,1fr); grid-template-areas:none; gap:0; align-items:start; }
+.resource-grid.layout-tabs>.resource-column,
+.resource-grid.layout-tabs>.support-column { display:contents; }
+.resource-grid.layout-tabs .support-stack { display:contents; }
+.resource-grid.layout-tabs .resource-card:not(.category-active) { display:none; }
+.resource-grid.layout-tabs .resource-card.category-active { display:block; grid-column:1; width:100%; min-width:0; }
+.resource-grid.layout-tabs.search-active { grid-template-columns:minmax(0,1fr); grid-template-areas:none; gap:16px; }
+.resource-grid.layout-tabs.search-active>.resource-column,
+.resource-grid.layout-tabs.search-active>.support-column,
+.resource-grid.layout-tabs.search-active .support-stack { display:contents; }
+.resource-grid.layout-tabs.search-active .resource-card:not([hidden]) { display:block; grid-column:1; width:100%; }
+.page:has(.resource-grid.layout-tabs.search-active) .category-tabs { display:none; }
+
+/* In category-tab mode, the strip and selected panel read as one folder cover. */
+.page:has(.resource-grid.layout-tabs) .directory-tools:has(#category-tabs:not([hidden])) { margin-bottom:0; }
+.page:has(.resource-grid.layout-tabs) #search-status { margin:8px 0 10px; }
+.page:has(.resource-grid.layout-tabs) .category-tabs:not([hidden]) {
+  --tab-accent:#5b6cff;
+  gap:4px;
+  margin:0;
+  padding:0 14px;
+  overflow:visible;
+  border:0;
+  border-bottom:1px solid var(--tab-accent);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+.page:has(.resource-grid.layout-tabs) .category-tabs button {
+  position:relative;
+  min-height:40px;
+  margin-bottom:-1px;
+  padding:8px 15px 9px;
+  border:1px solid transparent;
+  border-bottom-color:transparent;
+  border-radius:10px 10px 0 0;
+  background:rgba(255,255,255,.48);
+}
+.page:has(.resource-grid.layout-tabs) .category-tabs button[aria-pressed="true"] {
+  z-index:1;
+  border-color:var(--tab-accent);
+  border-bottom-color:transparent;
+  background:var(--tab-accent);
+  color:#fff;
+  box-shadow:0 -3px 12px rgba(39,57,105,.035),inset 0 1px rgba(255,255,255,.18);
+}
+.page:has(.resource-grid.layout-tabs) .resource-grid.layout-tabs .resource-card.category-active {
+  margin-top:0;
+  border-top:0;
+  border-right:1px solid var(--tab-accent,var(--module-accent,#5b6cff));
+  border-bottom:1px solid var(--tab-accent,var(--module-accent,#5b6cff));
+  border-left:1px solid var(--tab-accent,var(--module-accent,#5b6cff));
+  border-top-left-radius:0;
+  border-top-right-radius:0;
+}
+.page:has(.resource-grid.layout-tabs) .resource-grid.layout-tabs .resource-card.category-active::before {
+  display:block;
+  z-index:0;
+  height:5px;
+  background:linear-gradient(90deg,var(--tab-accent,var(--module-accent,#5b6cff)),color-mix(in srgb,var(--tab-accent,var(--module-accent,#5b6cff)) 32%,white));
+}
+.resource-grid.layout-tabs .resource-card.category-active > .resource-title { display:none; }
+.page:has(.resource-grid.layout-tabs .resource-card.category-active:has(#conferences-title)) { --tab-accent:#00664e; }
+.page:has(.resource-grid.layout-tabs .resource-card.category-active:has(#training-title)) { --tab-accent:#244b9e; }
+.page:has(.resource-grid.layout-tabs .resource-card.category-active:has(#masterclasses-title)) { --tab-accent:#7154d7; }
+.page:has(.resource-grid.layout-tabs .resource-card.category-active:has(#sponsorship-title)) { --tab-accent:#cc4e68; }
+.page:has(.resource-grid.layout-tabs .resource-card.category-active:has(#contracts-title)) { --tab-accent:#ad7419; }
+.page:has(.resource-grid.layout-tabs .resource-card.category-active:has(#qaqc-title)) { --tab-accent:#008d98; }
+@media(max-width:700px) {
+  .page:has(.resource-grid.layout-tabs) .category-tabs:not([hidden]) { padding:0 4px; gap:2px; overflow-x:auto; }
+  .page:has(.resource-grid.layout-tabs) .category-tabs button { min-height:38px; padding:7px 11px 8px; }
 }
 
 /* Distinct year panels, tighter month spacing, and a title-friendly event grid. */
@@ -1094,6 +1175,128 @@ body::before {
 .training-year-programs > li > .nested-folder-list > li > a { font-weight:600; }
 .training-year-programs > li > .nested-folder-list > li > .nested-folder-list > li > a { font-weight:600; }
 .training-year-programs > li > .nested-folder-list > li > .nested-folder-list > li > .edition-row a { font-weight:650; }
+
+/* Keep masterclass panels and event tiles stationary on hover. */
+.masterclass-card:hover,
+.masterclass-card *:hover,
+.masterclass-card a:hover::after,
+.masterclass-card a:hover::before,
+.masterclass-card .masterclass-event:hover,
+.masterclass-card .event-row:hover,
+.masterclass-card .masterclass-item:hover { transform:none !important; }
+.resource-card.masterclass-card,
+.resource-card.masterclass-card:hover,
+.resource-card[aria-labelledby="masterclasses-title"],
+.resource-card[aria-labelledby="masterclasses-title"]:hover {
+  transform:none !important;
+  transition-property:box-shadow,border-color !important;
+}
+.resource-grid .resource-card,
+.resource-grid .resource-card:hover {
+  transform:none !important;
+  transition-property:box-shadow,border-color !important;
+}
+
+/* Arrange Masterclass months in as many columns as the available section width allows. */
+.masterclass-card>.subfolder-list>li>.masterclass-month-grid {
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:start;
+  gap:12px;
+  margin-top:12px;
+}
+.masterclass-card>.subfolder-list>li>.nested-folder-list>li {
+  display:block;
+  min-width:0;
+  padding:12px;
+  border:1px solid color-mix(in srgb,var(--month-accent,var(--module-accent)) 30%,white);
+  border-radius:10px;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--month-accent,var(--module-accent)) 7%,white),rgba(255,255,255,.76));
+}
+.masterclass-card>.subfolder-list>li>.nested-folder-list>li>a {
+  display:inline-flex;
+  max-width:calc(100% - 40px);
+  margin:0 0 8px;
+}
+.masterclass-card>.subfolder-list>li>.nested-folder-list>li.has-tree-toggle>.tree-toggle { top:11px; right:8px; }
+.masterclass-card .masterclass-event-grid { width:100%; grid-template-columns:minmax(0,1fr); }
+
+/* Give the other full-width category tabs the same three-across use of space. */
+.resource-grid.layout-tabs .resource-card:has(#conferences-title)>.subfolder-list>.conference-year-item>.nested-folder-list,
+.resource-grid.layout-tabs .resource-card:has(#sponsorship-title)>.subfolder-list>.sponsorship-year-item>.sponsorship-month-list {
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:start;
+  gap:12px;
+  margin-top:12px;
+}
+.resource-grid.layout-tabs .conference-month-item,
+.resource-grid.layout-tabs .sponsorship-month-item {
+  display:block;
+  min-width:0;
+  margin:0;
+  padding:12px;
+  border:1px solid color-mix(in srgb,var(--conference-month-accent,#3f69a8) 28%,white);
+  border-left:3px solid var(--conference-month-accent,#3f69a8);
+  border-radius:9px;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--conference-month-accent,#3f69a8) 6%,white),rgba(255,255,255,.76));
+}
+.resource-grid.layout-tabs .conference-month-heading { margin:0 0 8px; }
+.resource-grid.layout-tabs .conference-month-item>.conference-event-list,
+.resource-grid.layout-tabs .sponsorship-event-list { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; width:100%; margin:0; }
+.resource-grid.layout-tabs .conference-month-item>.tree-toggle,
+.resource-grid.layout-tabs .sponsorship-month-item>.tree-toggle { top:10px; right:8px; }
+.resource-grid.layout-tabs .training-year-programs {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:start;
+  gap:12px;
+}
+.resource-grid.layout-tabs .resource-card:has(#contracts-title)>.subfolder-list,
+.resource-grid.layout-tabs .resource-card:has(#qaqc-title)>.subfolder-list {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:start;
+  gap:10px;
+}
+.resource-grid.layout-tabs .resource-card:has(#contracts-title)>.subfolder-list>li,
+.resource-grid.layout-tabs .resource-card:has(#qaqc-title)>.subfolder-list>li { min-width:0; }
+.masterclass-card>.subfolder-list>li>.masterclass-month-grid,
+.resource-grid.layout-tabs .resource-card:has(#conferences-title)>.subfolder-list>.conference-year-item>.nested-folder-list,
+.resource-grid.layout-tabs .resource-card:has(#sponsorship-title)>.subfolder-list>.sponsorship-year-item>.sponsorship-month-list,
+.resource-grid.layout-tabs .training-year-programs,
+.resource-grid.layout-tabs .resource-card:has(#contracts-title)>.subfolder-list,
+.resource-grid.layout-tabs .resource-card:has(#qaqc-title)>.subfolder-list { align-items:stretch; }
+.masterclass-card>.subfolder-list>li>.masterclass-month-grid>li,
+.resource-grid.layout-tabs .conference-year-item>.nested-folder-list>.conference-month-item,
+.resource-grid.layout-tabs .sponsorship-month-list>.sponsorship-month-item,
+.resource-grid.layout-tabs .training-year-programs>li,
+.resource-grid.layout-tabs .resource-card:has(#contracts-title)>.subfolder-list>li,
+.resource-grid.layout-tabs .resource-card:has(#qaqc-title)>.subfolder-list>li { height:100%; align-self:stretch; }
+@media(min-width:1800px) {
+  .resource-grid.layout-tabs .masterclass-card>.subfolder-list>li>.masterclass-month-grid,
+  .resource-grid.layout-tabs .resource-card:has(#conferences-title)>.subfolder-list>.conference-year-item>.nested-folder-list,
+  .resource-grid.layout-tabs .resource-card:has(#sponsorship-title)>.subfolder-list>.sponsorship-year-item>.sponsorship-month-list,
+  .resource-grid.layout-tabs .training-year-programs,
+  .resource-grid.layout-tabs .resource-card:has(#contracts-title)>.subfolder-list,
+  .resource-grid.layout-tabs .resource-card:has(#qaqc-title)>.subfolder-list { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@media(max-width:1050px) {
+  .masterclass-card>.subfolder-list>li>.masterclass-month-grid,
+  .resource-grid.layout-tabs .resource-card:has(#conferences-title)>.subfolder-list>.conference-year-item>.nested-folder-list,
+  .resource-grid.layout-tabs .resource-card:has(#sponsorship-title)>.subfolder-list>.sponsorship-year-item>.sponsorship-month-list,
+  .resource-grid.layout-tabs .training-year-programs,
+  .resource-grid.layout-tabs .resource-card:has(#contracts-title)>.subfolder-list,
+  .resource-grid.layout-tabs .resource-card:has(#qaqc-title)>.subfolder-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:650px) {
+  .masterclass-card>.subfolder-list>li>.masterclass-month-grid,
+  .resource-grid.layout-tabs .resource-card:has(#conferences-title)>.subfolder-list>.conference-year-item>.nested-folder-list,
+  .resource-grid.layout-tabs .resource-card:has(#sponsorship-title)>.subfolder-list>.sponsorship-year-item>.sponsorship-month-list,
+  .resource-grid.layout-tabs .training-year-programs,
+  .resource-grid.layout-tabs .resource-card:has(#contracts-title)>.subfolder-list,
+  .resource-grid.layout-tabs .resource-card:has(#qaqc-title)>.subfolder-list { grid-template-columns:minmax(0,1fr); }
+}
 @media(max-width:700px) {
   .page { width:calc(100% - 16px); }
   .resource-card { padding:17px 14px; }

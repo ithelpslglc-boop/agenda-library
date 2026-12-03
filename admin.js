@@ -3,6 +3,15 @@ const PASSWORD = "Sasly@1234";
 const STORAGE_KEY = "glc-agenda-markup-v1";
 const LINKEDIN_STORAGE_KEY = "glc-linkedin-banners-v1";
 const LAYOUT_KEY = "glc-agenda-layout";
+const CATEGORY_TAB_KEY = "glc-agenda-category";
+const CATEGORY_TABS = [
+  ["conferences-title", "Conferences"],
+  ["training-title", "Training Programs"],
+  ["masterclasses-title", "Masterclasses"],
+  ["sponsorship-title", "Conference Sponsorship Packages"],
+  ["contracts-title", "Contracts & General Sponsorship"],
+  ["qaqc-title", "QAQC Hub"]
+];
 const BADGE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
 const EXPIRING_BADGES = new Set(["new", "updated"]);
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -121,6 +130,7 @@ function sortMasterclasses(preview) {
   for (const year of root.children) {
     const yearList = [...year.children].find((child) => child.tagName === "UL");
     if (!yearList) continue;
+    yearList.classList.add("masterclass-month-grid");
     [...yearList.children].sort((a, b) => MONTH_NAMES.indexOf(labelOf(b.querySelector(":scope > a"))) - MONTH_NAMES.indexOf(labelOf(a.querySelector(":scope > a")))).forEach((item) => yearList.append(item));
     for (const month of yearList.children) [...month.children].find((child) => child.tagName === "UL")?.classList.add("masterclass-event-grid");
   }
@@ -301,6 +311,9 @@ function groupSponsorshipPackagesByYear(preview) {
 }
 function filterPreview(preview) {
   const query = search.value.trim().toLowerCase();
+  preview.classList.toggle("search-active", Boolean(query));
+  const tabs = previewHost.querySelector(".admin-category-tabs");
+  if (tabs) tabs.hidden = Boolean(query);
   for (const card of preview.querySelectorAll(".resource-card")) {
     const cardLinks = [...card.querySelectorAll("a")];
     if (!query) {
@@ -330,9 +343,14 @@ function filterPreview(preview) {
 }
 function renderPreview() {
   const preview = grid.cloneNode(true);
-  preview.classList.remove("search-active", "layout-two", "layout-three");
+  preview.classList.remove("search-active", "layout-two", "layout-three", "layout-tabs");
   let layout = "two";
-  try { if (localStorage.getItem(LAYOUT_KEY) === "three") layout = "three"; } catch { /* Default to two columns. */ }
+  let selectedCategory = "conferences-title";
+  try {
+    const storedLayout = localStorage.getItem(LAYOUT_KEY);
+    if (["three", "tabs"].includes(storedLayout)) layout = storedLayout;
+    selectedCategory = localStorage.getItem(CATEGORY_TAB_KEY) || selectedCategory;
+  } catch { /* Default to two columns and the first category. */ }
   preview.classList.add(`layout-${layout}`);
   const sourceLinks = [...grid.querySelectorAll("a")];
   const previewLinks = [...preview.querySelectorAll("a")];
@@ -396,7 +414,34 @@ function renderPreview() {
       markHidden(anchor.closest("li") || anchor.closest(".resource-card"), button);
     }
   });
-  previewHost.replaceChildren(preview);
+  if (layout === "tabs") {
+    const tabs = document.createElement("nav");
+    tabs.className = "category-tabs admin-category-tabs";
+    tabs.setAttribute("aria-label", "Resource categories");
+    const available = CATEGORY_TABS.filter(([id]) => preview.querySelector(`#${id}`)?.closest(".resource-card"));
+    if (!available.some(([id]) => id === selectedCategory)) selectedCategory = available[0]?.[0] || "";
+    const setPreviewCategory = (titleId) => {
+      const card = preview.querySelector(`#${titleId}`)?.closest(".resource-card");
+      if (!card) return;
+      preview.querySelectorAll(".resource-card").forEach((item) => item.classList.toggle("category-active", item === card));
+      tabs.querySelectorAll("button").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.categoryTab === titleId)));
+      selectedCategory = titleId;
+      try { localStorage.setItem(CATEGORY_TAB_KEY, titleId); } catch { /* Preview tabs remain usable without storage. */ }
+    };
+    for (const [titleId, label] of available) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.categoryTab = titleId;
+      button.textContent = label;
+      button.setAttribute("aria-pressed", "false");
+      button.addEventListener("click", () => setPreviewCategory(titleId));
+      tabs.append(button);
+    }
+    previewHost.replaceChildren(tabs, preview);
+    setPreviewCategory(selectedCategory);
+  } else {
+    previewHost.replaceChildren(preview);
+  }
   filterPreview(preview);
 }
 function fillMonths(yearSelect, monthSelect, selectedMonth = "") {

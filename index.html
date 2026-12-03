@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=75">
-  <script src="script.js?v=37" defer=""></script>
+  <link rel="stylesheet" href="style.css?v=90">
+  <script src="script.js?v=40" defer=""></script>
 </head>
 <body>
   <div class="page">
@@ -24,9 +24,18 @@
             <span>LAYOUT</span>
             <button type="button" data-page-layout="two" aria-label="Two-column layout" title="Two-column layout" aria-pressed="true"><svg viewBox="0 0 24 18" aria-hidden="true"><rect x="1" y="1" width="5" height="16" rx="1.5"></rect><rect x="8" y="1" width="15" height="16" rx="1.5"></rect></svg></button>
             <button type="button" data-page-layout="three" aria-label="Three-column layout" title="Three-column layout" aria-pressed="false"><svg viewBox="0 0 24 18" aria-hidden="true"><rect x="1" y="1" width="4.5" height="16" rx="1.2"></rect><rect x="7" y="1" width="4.5" height="16" rx="1.2"></rect><rect x="13" y="1" width="10" height="16" rx="1.2"></rect></svg></button>
+            <button type="button" data-page-layout="tabs" aria-label="Category tabs layout" title="Category tabs layout" aria-pressed="false" hidden><svg viewBox="0 0 24 18" aria-hidden="true"><rect x="1" y="1" width="6" height="4" rx=".8"></rect><rect x="8.5" y="1" width="6" height="4" rx=".8"></rect><rect x="16" y="1" width="7" height="4" rx=".8"></rect><rect x="1" y="7" width="22" height="10" rx="1.2"></rect></svg></button>
           </div>
         </div>
         <p id="search-status" role="status" aria-live="polite">Search event names, programs, and editions</p>
+        <nav id="category-tabs" class="category-tabs" aria-label="Resource categories" hidden>
+          <button type="button" data-category-tab="conferences-title" aria-pressed="false">Conferences</button>
+          <button type="button" data-category-tab="training-title" aria-pressed="false">Training Programs</button>
+          <button type="button" data-category-tab="masterclasses-title" aria-pressed="false">Masterclasses</button>
+          <button type="button" data-category-tab="sponsorship-title" aria-pressed="false">Conference Sponsorship Packages</button>
+          <button type="button" data-category-tab="contracts-title" aria-pressed="false">Contracts &amp; General Sponsorship</button>
+          <button type="button" data-category-tab="qaqc-title" aria-pressed="false">QAQC Hub</button>
+        </nav>
       </section>
       <section class="resource-grid layout-two" aria-label="Company resource folders">
         <div class="resource-column masterclass-column">

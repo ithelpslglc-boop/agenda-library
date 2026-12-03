@@ -82,6 +82,7 @@ function setupMasterclassOrderAndToggles() {
     yearItem.style.setProperty("--year-accent", year === "2027" ? "#315d9d" : year === "2026" ? "#33705f" : "#5b6190");
     const yearMonths = [...yearItem.children].find((child) => child.tagName === "UL");
     if (!yearMonths) continue;
+    yearMonths.classList.add("masterclass-month-grid");
     sortList(yearMonths, (a, b) => monthOrder.indexOf(b.querySelector(":scope > a")?.textContent.replace("↗", "").trim().toLowerCase()) - monthOrder.indexOf(a.querySelector(":scope > a")?.textContent.replace("↗", "").trim().toLowerCase()));
     for (const monthItem of yearMonths.children) {
       const monthName = monthItem.querySelector(":scope > a")?.textContent.replace("↗", "").trim().toLowerCase();
@@ -477,17 +478,51 @@ setupSponsorshipYearGroups();
 setupTrainingProgramToggles();
 const layoutButtons = [...document.querySelectorAll("[data-page-layout]")];
 const resourceGrid = document.querySelector(".resource-grid");
+const categoryTabs = document.querySelector("#category-tabs");
+const categoryTabButtons = [...document.querySelectorAll("[data-category-tab]")];
+const CATEGORY_TAB_KEY = "glc-agenda-category";
+const CATEGORY_TAB_COLORS = {
+  "conferences-title": "#00664e",
+  "training-title": "#244b9e",
+  "masterclasses-title": "#7154d7",
+  "sponsorship-title": "#cc4e68",
+  "contracts-title": "#ad7419",
+  "qaqc-title": "#008d98"
+};
+function setCategoryTab(titleId) {
+  const button = categoryTabButtons.find((item) => item.dataset.categoryTab === titleId);
+  const card = document.getElementById(titleId)?.closest(".resource-card");
+  if (!button || !card) return;
+  categoryTabButtons.forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
+  resourceGrid?.querySelectorAll(".resource-card").forEach((item) => item.classList.toggle("category-active", item === card));
+  const accent = CATEGORY_TAB_COLORS[titleId] || "#5b6cff";
+  categoryTabs?.style.setProperty("--tab-accent", accent);
+  document.querySelector(".page")?.style.setProperty("--tab-accent", accent);
+  try { localStorage.setItem(CATEGORY_TAB_KEY, titleId); } catch { /* Tabs still work when storage is unavailable. */ }
+}
 function setPageLayout(layout) {
-  const selectedLayout = layout === "three" ? "three" : "two";
+  const selectedLayout = ["three", "tabs"].includes(layout) ? layout : "two";
   resourceGrid?.classList.toggle("layout-two", selectedLayout === "two");
   resourceGrid?.classList.toggle("layout-three", selectedLayout === "three");
+  resourceGrid?.classList.toggle("layout-tabs", selectedLayout === "tabs");
   layoutButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.pageLayout === selectedLayout)));
+  if (categoryTabs) categoryTabs.hidden = selectedLayout !== "tabs";
+  if (selectedLayout === "tabs") {
+    let savedCategory = "conferences-title";
+    try { savedCategory = localStorage.getItem(CATEGORY_TAB_KEY) || savedCategory; } catch { /* Use the first category. */ }
+    if (!categoryTabButtons.some((item) => item.dataset.categoryTab === savedCategory)) savedCategory = "conferences-title";
+    setCategoryTab(savedCategory);
+  }
   try { localStorage.setItem("glc-agenda-layout", selectedLayout); } catch { /* Layout still works when storage is unavailable. */ }
 }
 let savedLayout = "two";
-try { if (localStorage.getItem("glc-agenda-layout") === "three") savedLayout = "three"; } catch { /* Use the default layout. */ }
+try {
+  const storedLayout = localStorage.getItem("glc-agenda-layout");
+  if (["three", "tabs"].includes(storedLayout)) savedLayout = storedLayout;
+} catch { /* Use the default layout. */ }
 setPageLayout(savedLayout);
 layoutButtons.forEach((button) => button.addEventListener("click", () => setPageLayout(button.dataset.pageLayout)));
+categoryTabButtons.forEach((button) => button.addEventListener("click", () => setCategoryTab(button.dataset.categoryTab)));
 searchInput.addEventListener("input", applySearch);
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && document.activeElement === searchInput) {
