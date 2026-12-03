@@ -411,6 +411,51 @@ function resetTree(list) {
   }
 }
 
+const masterclassEntryOrder = new WeakMap();
+function arrangeMasterclassEventRows() {
+  const grid = document.querySelector(".resource-grid");
+  if (!grid?.matches(".layout-two, .layout-three")) return;
+
+  for (const list of grid.querySelectorAll(".masterclass-event-grid")) {
+    if (list.hidden || list.closest("[hidden]")) continue;
+    const visibleItems = [...list.children].filter((item) => !item.hidden && !item.hasAttribute("data-admin-hidden"));
+    if (visibleItems.length < 2 || getComputedStyle(list).display !== "grid") continue;
+
+    const columns = Math.max(1, getComputedStyle(list).gridTemplateColumns.trim().split(/\s+/).length);
+    const previousAlign = list.style.alignItems;
+    list.style.alignItems = "start";
+    const measured = visibleItems.map((item, index) => {
+      if (!masterclassEntryOrder.has(item)) masterclassEntryOrder.set(item, index);
+      const title = item.querySelector(":scope > a > .link-label") || item.querySelector(":scope > a");
+      const titleStyle = title ? getComputedStyle(title) : null;
+      const lineHeight = Number.parseFloat(titleStyle?.lineHeight) || (Number.parseFloat(titleStyle?.fontSize) || 15) * 1.4;
+      const height = item.getBoundingClientRect().height;
+      return { item, height, size: Math.round(height / lineHeight), order: masterclassEntryOrder.get(item) };
+    });
+    if (previousAlign) list.style.alignItems = previousAlign;
+    else list.style.removeProperty("align-items");
+
+    const sizeGroups = new Map();
+    for (const entry of measured) {
+      if (!sizeGroups.has(entry.size)) sizeGroups.set(entry.size, []);
+      sizeGroups.get(entry.size).push(entry);
+    }
+    const completeRows = [];
+    const leftovers = [];
+    const sizes = [...sizeGroups.keys()].sort((a, b) => b - a);
+    for (const size of sizes) {
+      const group = sizeGroups.get(size).sort((a, b) => a.order - b.order);
+      while (group.length >= columns) completeRows.push(group.splice(0, columns));
+      leftovers.push(...group);
+    }
+    leftovers.sort((a, b) => b.size - a.size || b.height - a.height || a.order - b.order);
+    const mixedRows = [];
+    for (let start = 0; start < leftovers.length; start += columns) mixedRows.push(leftovers.slice(start, start + columns));
+    const arranged = [...completeRows, ...mixedRows].flat();
+    for (const entry of arranged) list.append(entry.item);
+  }
+}
+
 function filterTree(list, query) {
   let found = false;
   for (const item of list.children) {
@@ -473,6 +518,7 @@ function applySearch() {
   } else {
     status.textContent = `Showing ${visibleFolders} folder links in ${visibleCategories} categor${visibleCategories === 1 ? "y" : "ies"}`;
   }
+  arrangeMasterclassEventRows();
 }
 
 setupMasterclassOrderAndToggles();
@@ -518,6 +564,7 @@ function setPageLayout(layout) {
     setCategoryTab(savedCategory);
   }
   try { localStorage.setItem("glc-agenda-layout", selectedLayout); } catch { /* Layout still works when storage is unavailable. */ }
+  arrangeMasterclassEventRows();
 }
 let savedLayout = "two";
 try {
@@ -537,6 +584,13 @@ document.addEventListener("keydown", (event) => {
 });
 
 applySearch();
+
+let masterclassArrangeFrame = 0;
+window.addEventListener("resize", () => {
+  window.cancelAnimationFrame(masterclassArrangeFrame);
+  masterclassArrangeFrame = window.requestAnimationFrame(arrangeMasterclassEventRows);
+});
+document.fonts?.ready.then(arrangeMasterclassEventRows);
 
 // Periodically reload the published static page so visitors pick up new deployments.
 window.setInterval(() => {
